@@ -1,0 +1,492 @@
+-- =====================================================
+-- PROYECTO DE RRHH
+-- Base de datos completa para MariaDB 10.4.32
+-- =====================================================
+
+CREATE DATABASE IF NOT EXISTS rrhh_completo
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE rrhh_completo;
+
+
+-- =====================================================
+-- 1. USUARIO
+-- =====================================================
+
+CREATE TABLE usuario (
+    id_usuario INT AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL,
+    apellido1 VARCHAR(100) NOT NULL,
+    apellido2 VARCHAR(100) NULL,
+    documento_identidad VARCHAR(20) NULL,
+    correo VARCHAR(150) NULL,
+    telefono VARCHAR(20) NULL,
+    pass_hash VARCHAR(255) NOT NULL,
+    activo TINYINT(1) NOT NULL,
+    fecha_alta DATETIME NOT NULL,
+
+    PRIMARY KEY (id_usuario),
+    UNIQUE (documento_identidad),
+    UNIQUE (correo)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 2. TRABAJADOR
+-- =====================================================
+
+CREATE TABLE trabajador (
+    id_trabajador INT AUTO_INCREMENT,
+    num_empleado VARCHAR(35) NOT NULL,
+    fecha_alta DATE NOT NULL,
+    fecha_baja DATE NULL,
+    estado_laboral VARCHAR(20) NOT NULL,
+    id_usuario INT NOT NULL,
+
+    PRIMARY KEY (id_trabajador),
+    UNIQUE (num_empleado),
+    UNIQUE (id_usuario),
+
+    CONSTRAINT fk_trabajador_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuario(id_usuario)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 3. ROL
+-- =====================================================
+
+CREATE TABLE rol (
+    id_rol INT AUTO_INCREMENT,
+    nombre VARCHAR(50) NOT NULL,
+    descripcion VARCHAR(225) NULL,
+
+    PRIMARY KEY (id_rol),
+    UNIQUE (nombre)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 4. USUARIO_ROL
+-- =====================================================
+
+CREATE TABLE usuario_rol (
+    id_rol INT NOT NULL,
+    id_usuario INT NOT NULL,
+
+    PRIMARY KEY (id_rol, id_usuario),
+
+    CONSTRAINT fk_usuario_rol_rol
+        FOREIGN KEY (id_rol)
+        REFERENCES rol(id_rol),
+
+    CONSTRAINT fk_usuario_rol_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuario(id_usuario)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 5. CENTRO_TRABAJO
+-- =====================================================
+
+CREATE TABLE centro_trabajo (
+    id_centro INT AUTO_INCREMENT,
+    nombre_ct VARCHAR(100) NOT NULL,
+    direccion VARCHAR(225) NOT NULL,
+    localidad VARCHAR(100) NOT NULL,
+    provincia VARCHAR(100) NOT NULL,
+    codigo_postal VARCHAR(10) NOT NULL,
+    telefono VARCHAR(20) NULL,
+    correo VARCHAR(150) NULL,
+    activo TINYINT(1) NOT NULL,
+
+    PRIMARY KEY (id_centro)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 6. TRABAJADOR_CENTRO
+-- =====================================================
+
+CREATE TABLE trabajador_centro (
+    id_trabajador INT NOT NULL,
+    id_centro INT NOT NULL,
+    fecha_inicio DATE NOT NULL,
+    fecha_fin DATE NULL,
+    principal TINYINT(1) NOT NULL,
+
+    PRIMARY KEY (id_trabajador, id_centro, fecha_inicio),
+
+    CONSTRAINT fk_trabajador_centro_trabajador
+        FOREIGN KEY (id_trabajador)
+        REFERENCES trabajador(id_trabajador),
+
+    CONSTRAINT fk_trabajador_centro_centro
+        FOREIGN KEY (id_centro)
+        REFERENCES centro_trabajo(id_centro)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 7. CENTRO_SUPERVISION
+-- =====================================================
+
+CREATE TABLE centro_supervision (
+    id_supervision INT AUTO_INCREMENT,
+    id_usuario INT NOT NULL,
+    id_centro INT NOT NULL,
+    fecha_inicio DATE NOT NULL,
+    fecha_fin DATE NULL,
+
+    PRIMARY KEY (id_supervision),
+
+    UNIQUE (id_usuario, id_centro, fecha_inicio),
+
+    CONSTRAINT fk_centro_supervision_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuario(id_usuario),
+
+    CONSTRAINT fk_centro_supervision_centro
+        FOREIGN KEY (id_centro)
+        REFERENCES centro_trabajo(id_centro)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 8. HORARIO
+-- =====================================================
+
+CREATE TABLE horario (
+    id_horario INT AUTO_INCREMENT,
+    nombre VARCHAR(100) NOT NULL,
+    descripcion VARCHAR(255) NULL,
+    activo TINYINT(1) NOT NULL,
+
+    PRIMARY KEY (id_horario)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 9. DETALLE_HORARIO
+-- =====================================================
+
+CREATE TABLE detalle_horario (
+    id_detalle_horario INT AUTO_INCREMENT,
+    id_horario INT NOT NULL,
+    dia_semana TINYINT NOT NULL,
+    numero_tramo TINYINT NOT NULL,
+    horario_inicio TIME NOT NULL,
+    horario_fin TIME NOT NULL,
+    pausa_inicio TIME NULL,
+    pausa_fin TIME NULL,
+
+    PRIMARY KEY (id_detalle_horario),
+
+    UNIQUE (id_horario, dia_semana, numero_tramo),
+
+    CONSTRAINT fk_detalle_horario_horario
+        FOREIGN KEY (id_horario)
+        REFERENCES horario(id_horario)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 10. ASIGNACION_HORARIO
+-- =====================================================
+
+CREATE TABLE asignacion_horario (
+    id_asignacion INT AUTO_INCREMENT,
+    id_trabajador INT NOT NULL,
+    id_horario INT NOT NULL,
+    fecha_inicio DATE NOT NULL,
+    fecha_fin DATE NULL,
+
+    PRIMARY KEY (id_asignacion),
+
+    CONSTRAINT fk_asignacion_trabajador
+        FOREIGN KEY (id_trabajador)
+        REFERENCES trabajador(id_trabajador),
+
+    CONSTRAINT fk_asignacion_horario
+        FOREIGN KEY (id_horario)
+        REFERENCES horario(id_horario)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 11. TURNO
+-- =====================================================
+
+CREATE TABLE turno (
+    id_turno INT AUTO_INCREMENT,
+    id_asignacion INT NOT NULL,
+    id_centro INT NOT NULL,
+    observaciones VARCHAR(255) NULL,
+    fecha_hora_inicio DATETIME NOT NULL,
+    fecha_hora_fin DATETIME NOT NULL,
+    inicio_pausa DATETIME NULL,
+    fin_pausa DATETIME NULL,
+    estado VARCHAR(20) NOT NULL,
+
+    PRIMARY KEY (id_turno),
+
+    CONSTRAINT fk_turno_asignacion
+        FOREIGN KEY (id_asignacion)
+        REFERENCES asignacion_horario(id_asignacion),
+
+    CONSTRAINT fk_turno_centro
+        FOREIGN KEY (id_centro)
+        REFERENCES centro_trabajo(id_centro)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 12. FICHAJE
+-- =====================================================
+
+CREATE TABLE fichaje (
+    id_fichaje INT AUTO_INCREMENT,
+    id_trabajador INT NOT NULL,
+    id_turno INT NULL,
+    id_centro INT NULL,
+    tipo_fichaje VARCHAR(20) NOT NULL,
+    fecha_hora DATETIME NOT NULL,
+    origen VARCHAR(20) NOT NULL,
+    observaciones VARCHAR(255) NULL,
+
+    PRIMARY KEY (id_fichaje),
+
+    CONSTRAINT fk_fichaje_trabajador
+        FOREIGN KEY (id_trabajador)
+        REFERENCES trabajador(id_trabajador),
+
+    CONSTRAINT fk_fichaje_turno
+        FOREIGN KEY (id_turno)
+        REFERENCES turno(id_turno),
+
+    CONSTRAINT fk_fichaje_centro
+        FOREIGN KEY (id_centro)
+        REFERENCES centro_trabajo(id_centro)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 13. INCIDENCIA
+-- =====================================================
+
+CREATE TABLE incidencia (
+    id_incidencia INT AUTO_INCREMENT,
+    id_trabajador INT NULL,
+    id_centro INT NULL,
+    id_usuario_asignado INT NULL,
+    tipo VARCHAR(50) NOT NULL,
+    titulo VARCHAR(150) NOT NULL,
+    descripcion TEXT NOT NULL,
+    fecha_creacion DATETIME NOT NULL,
+    prioridad VARCHAR(20) NOT NULL,
+    estado VARCHAR(20) NOT NULL,
+    fecha_resolucion DATETIME NULL,
+
+    PRIMARY KEY (id_incidencia),
+
+    CONSTRAINT fk_incidencia_trabajador
+        FOREIGN KEY (id_trabajador)
+        REFERENCES trabajador(id_trabajador),
+
+    CONSTRAINT fk_incidencia_centro
+        FOREIGN KEY (id_centro)
+        REFERENCES centro_trabajo(id_centro),
+
+    CONSTRAINT fk_incidencia_usuario
+        FOREIGN KEY (id_usuario_asignado)
+        REFERENCES usuario(id_usuario)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 14. SEGUIMIENTO_INCIDENCIA
+-- =====================================================
+
+CREATE TABLE seguimiento_incidencia (
+    id_seguimiento INT AUTO_INCREMENT,
+    id_incidencia INT NOT NULL,
+    id_usuario INT NOT NULL,
+    estado_anterior VARCHAR(20) NULL,
+    estado_nuevo VARCHAR(20) NOT NULL,
+    comentario TEXT NULL,
+    fecha_actuacion DATETIME NOT NULL,
+
+    PRIMARY KEY (id_seguimiento),
+
+    CONSTRAINT fk_seguimiento_incidencia
+        FOREIGN KEY (id_incidencia)
+        REFERENCES incidencia(id_incidencia),
+
+    CONSTRAINT fk_seguimiento_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuario(id_usuario)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 15. DENUNCIA
+-- =====================================================
+
+CREATE TABLE denuncia (
+    id_denuncia INT AUTO_INCREMENT,
+    id_centro INT NULL,
+    id_usuario_asignado INT NULL,
+    codigo_seguimiento VARCHAR(50) NOT NULL,
+    categoria VARCHAR(50) NOT NULL,
+    asunto VARCHAR(150) NOT NULL,
+    descripcion TEXT NOT NULL,
+    fecha_creacion DATETIME NOT NULL,
+    estado VARCHAR(20) NOT NULL,
+    prioridad VARCHAR(20) NOT NULL,
+    fecha_cierre DATETIME NULL,
+
+    PRIMARY KEY (id_denuncia),
+    UNIQUE (codigo_seguimiento),
+
+    CONSTRAINT fk_denuncia_centro
+        FOREIGN KEY (id_centro)
+        REFERENCES centro_trabajo(id_centro),
+
+    CONSTRAINT fk_denuncia_usuario
+        FOREIGN KEY (id_usuario_asignado)
+        REFERENCES usuario(id_usuario)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 16. SEGUIMIENTO_DENUNCIA
+-- =====================================================
+
+CREATE TABLE seguimiento_denuncia (
+    id_seguimiento_denuncia INT AUTO_INCREMENT,
+    id_denuncia INT NOT NULL,
+    id_usuario INT NOT NULL,
+    estado_anterior VARCHAR(20) NULL,
+    estado_nuevo VARCHAR(20) NOT NULL,
+    comentario TEXT NULL,
+    fecha_actuacion DATETIME NOT NULL,
+
+    PRIMARY KEY (id_seguimiento_denuncia),
+
+    CONSTRAINT fk_seguimiento_denuncia
+        FOREIGN KEY (id_denuncia)
+        REFERENCES denuncia(id_denuncia),
+
+    CONSTRAINT fk_seguimiento_denuncia_usuario
+        FOREIGN KEY (id_usuario)
+        REFERENCES usuario(id_usuario)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 17. CONVENIO
+-- =====================================================
+
+CREATE TABLE convenio (
+    id_convenio INT AUTO_INCREMENT,
+    nombre VARCHAR(150) NOT NULL,
+    ambito VARCHAR(50) NOT NULL,
+    codigo_oficial VARCHAR(50) NULL,
+    fecha_inicio_vigencia DATE NOT NULL,
+    fecha_fin_vigencia DATE NULL,
+
+    PRIMARY KEY (id_convenio),
+    UNIQUE (codigo_oficial)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 18. CONTRATO
+-- =====================================================
+
+CREATE TABLE contrato (
+    id_contrato INT AUTO_INCREMENT,
+    id_trabajador INT NOT NULL,
+    id_convenio INT NOT NULL,
+    tipo_contrato VARCHAR(50) NOT NULL,
+    fecha_inicio DATE NOT NULL,
+    fecha_fin DATE NULL,
+    jornada VARCHAR(30) NOT NULL,
+    horas_semanales DECIMAL(5,2) NOT NULL,
+    salario_base DECIMAL(10,2) NOT NULL,
+    estado VARCHAR(20) NOT NULL,
+
+    PRIMARY KEY (id_contrato),
+
+    CONSTRAINT fk_contrato_trabajador
+        FOREIGN KEY (id_trabajador)
+        REFERENCES trabajador(id_trabajador),
+
+    CONSTRAINT fk_contrato_convenio
+        FOREIGN KEY (id_convenio)
+        REFERENCES convenio(id_convenio)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 19. PAGA_EXTRA
+-- =====================================================
+
+CREATE TABLE paga_extra (
+    id_paga_extra INT AUTO_INCREMENT,
+    id_convenio INT NOT NULL,
+    nombre VARCHAR(100) NOT NULL,
+    periodo VARCHAR(30) NOT NULL,
+    importe DECIMAL(10,2) NULL,
+    porcentaje DECIMAL(5,2) NULL,
+    fecha_prevista DATE NULL,
+    prorrateable TINYINT(1) NOT NULL,
+
+    PRIMARY KEY (id_paga_extra),
+
+    CONSTRAINT fk_paga_extra_convenio
+        FOREIGN KEY (id_convenio)
+        REFERENCES convenio(id_convenio)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- 20. NOMINA
+-- =====================================================
+
+CREATE TABLE nomina (
+    id_nomina INT AUTO_INCREMENT,
+    id_trabajador INT NOT NULL,
+    id_contrato INT NOT NULL,
+    periodo_mes TINYINT NOT NULL,
+    periodo_anio SMALLINT NOT NULL,
+    salario_base DECIMAL(10,2) NOT NULL,
+    complementos DECIMAL(10,2) NOT NULL,
+    pagas_extra DECIMAL(10,2) NOT NULL,
+    devengos DECIMAL(10,2) NOT NULL,
+    deducciones DECIMAL(10,2) NOT NULL,
+    liquido_a_percibir DECIMAL(10,2) NOT NULL,
+    fecha_generacion DATETIME NOT NULL,
+    estado VARCHAR(20) NOT NULL,
+
+    PRIMARY KEY (id_nomina),
+
+    CONSTRAINT fk_nomina_trabajador
+        FOREIGN KEY (id_trabajador)
+        REFERENCES trabajador(id_trabajador),
+
+    CONSTRAINT fk_nomina_contrato
+        FOREIGN KEY (id_contrato)
+        REFERENCES contrato(id_contrato)
+) ENGINE=InnoDB;
+
+
+-- =====================================================
+-- FIN DE LA CREACION DE LAS 20 TABLAS
+-- =====================================================
+
+SHOW TABLES;
+SHOW TABLES;
